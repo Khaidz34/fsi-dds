@@ -654,6 +654,29 @@ function AuthenticatedApp({ user, logout, token, theme, setTheme, currentLang, s
   // Lọc các suất cơm theo user (trang admin)
   const [orderFilterUserId, setOrderFilterUserId] = useState<number | 'all'>('all');
   const [showOrderFilter, setShowOrderFilter] = useState(false);
+  const orderFilterRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showOrderFilter) return;
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (orderFilterRef.current && !orderFilterRef.current.contains(event.target as Node)) {
+        setShowOrderFilter(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowOrderFilter(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showOrderFilter]);
   const [isReprocessingAutoPayments, setIsReprocessingAutoPayments] = useState(false);
 
   const handleReprocessAutoPayments = async () => {
@@ -3478,7 +3501,7 @@ function AuthenticatedApp({ user, logout, token, theme, setTheme, currentLang, s
                         </button>
                       )}
                       {user?.role === 'admin' && (
-                        <div className="relative">
+                        <div className="relative" ref={orderFilterRef}>
                           <button 
                             onClick={() => setShowOrderFilter(!showOrderFilter)}
                             className={`p-3 rounded-xl border transition-all flex items-center gap-2 ${
