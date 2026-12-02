@@ -38,6 +38,16 @@ export interface PaginationInfo {
   totalPages: number;
 }
 
+export interface AdminPaymentSummary {
+  ordersCount: number;
+  ordersTotal: number;
+  paidCount: number;
+  paidTotal: number;
+  remainingCount: number;
+  remainingTotal: number;
+  overpaidTotal: number;
+}
+
 export interface AutoPaymentUsage {
   supported: boolean;
   month: string;
@@ -126,6 +136,7 @@ export const useAdminPayments = (month?: string, enabled: boolean = true) => {
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistory[]>([]);
   const [autoPaymentUsage, setAutoPaymentUsage] = useState<AutoPaymentUsage | null>(null);
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+  const [paymentSummary, setPaymentSummary] = useState<AdminPaymentSummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -169,6 +180,34 @@ export const useAdminPayments = (month?: string, enabled: boolean = true) => {
           .map(normalizeUserPayment)
           .filter(Boolean) as UserPaymentInfo[];
         const paginationInfo = response?.pagination;
+        const rawSummary = response?.summary;
+
+        if (rawSummary && rawSummary.remainingTotal !== undefined) {
+          setPaymentSummary({
+            ordersCount: toNumber(rawSummary.ordersCount),
+            ordersTotal: toNumber(rawSummary.ordersTotal),
+            paidCount: toNumber(rawSummary.paidCount),
+            paidTotal: toNumber(rawSummary.paidTotal),
+            remainingCount: toNumber(rawSummary.remainingCount),
+            remainingTotal: toNumber(rawSummary.remainingTotal),
+            overpaidTotal: toNumber(rawSummary.overpaidTotal)
+          });
+        } else {
+          setPaymentSummary(
+            data.reduce<AdminPaymentSummary>(
+              (acc, row) => ({
+                ordersCount: acc.ordersCount + row.ordersCount,
+                ordersTotal: acc.ordersTotal + row.ordersTotal,
+                paidCount: acc.paidCount + row.paidCount,
+                paidTotal: acc.paidTotal + row.paidTotal,
+                remainingCount: acc.remainingCount + row.remainingCount,
+                remainingTotal: acc.remainingTotal + row.remainingTotal,
+                overpaidTotal: acc.overpaidTotal + (row.overpaidTotal || 0)
+              }),
+              { ordersCount: 0, ordersTotal: 0, paidCount: 0, paidTotal: 0, remainingCount: 0, remainingTotal: 0, overpaidTotal: 0 }
+            )
+          );
+        }
         
         console.log('📊 Received', data.length, 'users with debt from API');
         
@@ -301,6 +340,7 @@ export const useAdminPayments = (month?: string, enabled: boolean = true) => {
     paymentHistory,
     autoPaymentUsage,
     pagination,
+    paymentSummary,
     isLoading,
     isUpdating,
     isLoadingMore,

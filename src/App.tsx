@@ -614,7 +614,7 @@ function AuthenticatedApp({ user, logout, token, theme, setTheme, currentLang, s
     };
   }, [getVietnamCurrentMonth]);
 
-  const { userPayments, paymentHistory, autoPaymentUsage, pagination, isLoading: isLoadingPayments, isUpdating: isUpdatingPayments, isLoadingMore, markAsPaid, loadMore, loadPrevious, refetch: refetchAdminPayments } = useAdminPayments(dashboardPaymentMonth, needAdminPaymentsData);
+  const { userPayments, paymentHistory, autoPaymentUsage, pagination, paymentSummary, isLoading: isLoadingPayments, isUpdating: isUpdatingPayments, isLoadingMore, markAsPaid, loadMore, loadPrevious, refetch: refetchAdminPayments } = useAdminPayments(dashboardPaymentMonth, needAdminPaymentsData);
   const { stats: dashboardStats, isLoading: dashboardStatsLoading, refetch: refetchDashboardStats } = useDashboardStats();
   const { feedbacks, updateFeedbackStatus, createFeedback } = useFeedback(needFeedbackData);
   
@@ -4476,6 +4476,27 @@ function AuthenticatedApp({ user, logout, token, theme, setTheme, currentLang, s
                               </div>
                             ))}
                           </div>
+                          {(() => {
+                            const totalPaidAll = paymentSummary?.paidTotal ?? userPayments.reduce((sum, p) => sum + Number(p.paidTotal || 0), 0);
+                            const totalDebtAll = paymentSummary?.remainingTotal ?? userPayments.reduce((sum, p) => sum + Number(p.remainingTotal || 0), 0);
+                            const totalDebtMeals = paymentSummary?.remainingCount ?? userPayments.reduce((sum, p) => sum + Number(p.remainingCount || 0), 0);
+                            const totalDebtors = pagination?.total ?? userPayments.length;
+                            return (
+                              <div className="grid grid-cols-[minmax(220px,1.5fr)_150px_150px_150px] items-center border-t-2 border-[#E5D4B8] bg-[#FDF4E3] px-4 py-3.5 text-sm">
+                                <div className="min-w-0">
+                                  <p className="font-black uppercase tracking-wider text-[#1C1917]">Tổng cộng</p>
+                                  <p className="mt-0.5 text-xs font-semibold text-[#1C1917]/55">{totalDebtors} người còn nợ</p>
+                                </div>
+                                <div className="text-right font-black text-emerald-700">{totalPaidAll.toLocaleString()}đ</div>
+                                <div className="text-right text-base font-black text-[#DA251D]">{totalDebtAll.toLocaleString()}đ</div>
+                                <div className="text-right">
+                                  <span className="inline-flex items-center justify-center rounded-xl bg-[#DA251D]/10 px-3 py-1.5 text-xs font-bold text-[#DA251D]">
+                                    {totalDebtMeals} suất chưa trả
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
 
